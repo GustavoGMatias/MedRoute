@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include "grafo.h"
 #include <stdio.h>
+#include <limits.h>
 
 struct grafo{
     int num_vertices;
@@ -49,48 +50,100 @@ Grafo* criar_grafo(int num_vertices, bool direcionado){
     
             }
         }
-        
+
         return novo;
     }
 
-    bool inserir_aresta(Grafo* grafo, int origem, int destino, int peso){
-        if(grafo == NULL || grafo->num_vertices <= origem|| grafo->num_vertices <= destino || origem < 0 || destino < 0 || peso < 0 ) return false;
-        if(grafo->matriz[origem][destino] != -1) return false;
+bool inserir_aresta(Grafo* grafo, int origem, int destino, int peso){
+    if(grafo == NULL || grafo->num_vertices <= origem|| grafo->num_vertices <= destino || origem < 0 || destino < 0 || peso < 0 ) return false;
+    if(grafo->matriz[origem][destino] != -1) return false;
 
-        grafo->matriz[origem][destino] = peso;
+    grafo->matriz[origem][destino] = peso;
         grafo->num_arestas++;
 
-        if(grafo->direcionado != 1){
+    if(grafo->direcionado != 1){
             grafo->matriz[destino][origem] = peso;
-        }
-
-        return true;
     }
 
-    bool liberar_grafo(Grafo* grafo){
-        if(grafo == NULL) return false;
+    return true;
+}
 
-        for(int i = 0; i < grafo->num_vertices; i++){
-                free(grafo->matriz[i]);
-            }
+bool liberar_grafo(Grafo* grafo){
+    if(grafo == NULL) return false;
+
+    for(int i = 0; i < grafo->num_vertices; i++){
+            free(grafo->matriz[i]);
+        }
     
-        free(grafo->matriz);
-        free(grafo);
+    free(grafo->matriz);
+    free(grafo);
 
-        return true;
-    }
+    return true;
+}
 
-    bool imprimir_grafo(Grafo* grafo){
-        if(grafo == NULL) return 0;
+bool imprimir_grafo(Grafo* grafo){
+    if(grafo == NULL) return 0;
 
-        printf("Matriz:\n\n");
+    printf("Matriz:\n\n");
 
-        for (int i=0; i < grafo->num_vertices; i++){
-            for (int j=0; j < grafo->num_vertices; j++){
-            printf("%d ", grafo->matriz[i][j]);
-            }
-            printf("\n");
+    for (int i=0; i < grafo->num_vertices; i++){
+        for (int j=0; j < grafo->num_vertices; j++){
+        printf("%d ", grafo->matriz[i][j]);
         }
-        return 1;
+         printf("\n");
     }
+    return 1;
+}
         
+bool dijkstra(Grafo* grafo, int origem, long long distancias[], int veio_de[]){
+    if (grafo == NULL || origem < 0 || origem  >= grafo->num_vertices || distancias == NULL || veio_de == NULL ) return false;
+
+    bool *visitados = malloc(grafo->num_vertices * sizeof(bool));
+    if(visitados == NULL) return false;
+
+    for (int i = 0; i < grafo->num_vertices; i++){
+        visitados[i] = false;
+        veio_de[i] = -1;
+        distancias[i] = LLONG_MAX;
+    }
+    distancias[origem] = 0;
+
+    for (int etapa = 0; etapa < grafo->num_vertices; etapa++){
+
+        int atual = -1;
+        long long menor_distancia = LLONG_MAX;
+
+        for (int i = 0; i < grafo->num_vertices; i++){
+
+            if (!visitados[i] && distancias[i] < menor_distancia){
+                menor_distancia = distancias[i];
+                atual = i;
+            }
+        }
+
+        if (atual == -1) break;
+
+        visitados[atual] = true;
+
+        for (int vizinho = 0; vizinho < grafo->num_vertices; vizinho++){
+
+            int peso = grafo->matriz[atual][vizinho];
+
+            if (!visitados[vizinho] && peso != -1){
+
+                if (distancias[atual] > LLONG_MAX - peso)
+                    continue;
+
+                long long nova_distancia = distancias[atual] + peso;
+
+                if (nova_distancia < distancias[vizinho]){
+                    distancias[vizinho] = nova_distancia;
+                    veio_de[vizinho] = atual;
+                }
+            }
+        }
+    }
+    free(visitados);
+    return true;
+}
+ 
