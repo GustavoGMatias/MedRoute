@@ -83,7 +83,7 @@ Grafo* criar_grafo(int num_vertices, bool direcionado){
     bool imprimir_grafo(Grafo* grafo){
         if(grafo == NULL) return 0;
 
-        printf("Matriz de adjacência:\n\n");
+        printf("Matriz:\n\n");
 
         for (int i=0; i < grafo->num_vertices; i++){
             for (int j=0; j < grafo->num_vertices; j++){
