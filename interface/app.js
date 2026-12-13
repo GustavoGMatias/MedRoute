@@ -279,7 +279,8 @@ function selectVertex(id) {
   else setSource(id);
 }
 
-function projection() { return compact ? .68 : 1.04; }
+const compactProjection = .68;
+function projection() { return compact ? compactProjection : 1.04; }
 
 function edgeGeometry(edge, opposite) {
   const a = findNode(edge.from), b = findNode(edge.to);
@@ -317,6 +318,8 @@ function updatePositions() {
   }
 }
 
+const nodeHitRadius = 33;
+
 function buildGraph(added) {
   for (const layer of ["nodes", "edges", "weights", "routes"]) $(layer).replaceChildren();
   nodeViews.clear();
@@ -340,7 +343,7 @@ function buildGraph(added) {
       tabindex: 0, role: "button", "aria-label": (mode === "academic" ? "Vértice " : "") + label(node.id) });
     const symbol = vector("g");
     const square = mode === "practical" && node.type === "depot";
-    symbol.append(vector("title", {}, label(node.id)), vector("circle", { class: "hit", r: 33 }),
+    symbol.append(vector("title", {}, label(node.id)), vector("circle", { class: "hit", r: nodeHitRadius }),
       vector("circle", { class: "replay-ring", r: 32 }),
       square ? vector("rect", { class: "halo", x: -23, y: -23, width: 46, height: 46 })
         : vector("circle", { class: "halo", r: 26 }),
@@ -717,6 +720,29 @@ function removeItem(item) {
   $("editor-status").textContent = editorKind === "node" ? "Vértice removido." : "Aresta removida.";
 }
 
+function freeNodePosition() {
+  // Tenta primeiro a posição habitual e depois os demais espaços da grade.
+  const columns = 6, rows = 5;
+  for (let offset = 0; offset < columns * rows; offset++) {
+    const slot = (state.nodes.length + offset) % (columns * rows);
+    const x = (viewport.width * (.25 + slot % columns * .095) - camera.x) / (camera.scale * projection());
+    const y = (viewport.height * (.22 + Math.floor(slot / columns) * .12) - camera.y) / camera.scale;
+    // A projeção compacta é a mais estreita, inclusive após redimensionar a janela.
+    const available = state.nodes.every(node =>
+      Math.hypot((x - node.x) * compactProjection, y - node.y) >= 2 * nodeHitRadius);
+    if (available) return { x, y };
+  }
+  return null;
+}
+
+function hasFraction(text) {
+  // Verifica os dígitos à direita da vírgula após aplicar o expoente, sem arredondar.
+  const [mantissa, exponent = "0"] = text.split(/[eE]/);
+  const [whole, fraction = ""] = mantissa.split(".");
+  const places = fraction.length - Number(exponent);
+  return places > 0 && /[1-9]/.test((whole + fraction).slice(-places));
+}
+
 $("editor-form").addEventListener("submit", event => {
   event.preventDefault();
   const units = editorKind === "node";
@@ -724,7 +750,7 @@ $("editor-form").addEventListener("submit", event => {
   const current = items.find(item => item.id === editing);
   const error = message => { $("editor-error").textContent = message; };
   if (!current && items.length >= (units ? 32 : 256)) return error("Limite do grafo atingido.");
-  let added;
+  let added, refit = false;
   if (units) {
     let unitNumber = state.nodes.length;
     while (state.nodes.some(node => node.name === `Unidade ${unitNumber}`)) unitNumber++;
@@ -736,16 +762,20 @@ $("editor-form").addEventListener("submit", event => {
       Object.assign(current, { name, type });
     } else {
       added = nextId++;
-      const slot = state.nodes.length;
-      state.nodes.push({ id: added, name, type,
-        x: (viewport.width * (.25 + slot % 6 * .095) - camera.x) / (camera.scale * projection()),
-        y: (viewport.height * (.22 + Math.floor(slot / 6) % 5 * .12) - camera.y) / camera.scale });
+      let position = freeNodePosition();
+      if (!position) {
+        const rightmost = state.nodes.reduce((a, b) => a.x > b.x ? a : b);
+        position = { x: rightmost.x + 2 * nodeHitRadius / compactProjection, y: rightmost.y };
+        refit = true;
+      }
+      state.nodes.push({ id: added, name, type, ...position });
       state.source ??= added;
     }
   } else {
     const from = selectValue($("edit-from")), to = selectValue($("edit-to"));
-    const weight = $("edit-weight").valueAsNumber;
     if (!findNode(from) || !findNode(to) || from === to) return error("Selecione dois vértices distintos.");
+    const field = $("edit-weight");
+    const weight = hasFraction(field.value) ? NaN : field.valueAsNumber;
     if (!Number.isSafeInteger(weight) || weight < 0 || weight > 2147483647) return error("Informe um peso inteiro entre 0 e 2147483647.");
     if (duplicate(from, to, editing)) return error("Essa aresta já existe no grafo.");
     if (current) Object.assign(current, { from, to, weight });
@@ -754,7 +784,7 @@ $("editor-form").addEventListener("submit", event => {
   editing = null;
   buildGraph(added);
   invalidate();
-  if (state.nodes.length === 1) centerGraph();
+  if (refit || state.nodes.length === 1) centerGraph();
   renderEditor();
   $("editor-status").textContent = current ? "Alterações salvas." : units ? "Vértice adicionado." : "Aresta adicionada.";
   if (!current) $("editor-list").scrollTop = $("editor-list").scrollHeight;
