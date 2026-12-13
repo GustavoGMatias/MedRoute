@@ -7,89 +7,97 @@
 #include <errno.h>
 #include <string.h>
 
-enum resultado_leitura {
-    LEITURA_OK,
-    LEITURA_INVALIDA,
-    LEITURA_FORA_DA_FAIXA
-};
+#define TAMANHO_LINHA 256
 
-static enum resultado_leitura ler_inteiro(int *numero){
-    static char linha[256];
-    static char *inicio = linha;
+static bool ler_inteiro(char linha[], int *posicao, int *numero) {
+    int i = *posicao;
 
-    for (;;) {
-        while (isspace((unsigned char)*inicio)) inicio++;
-        if (*inicio != '\0') break;
+    while (1) {
+        while (isspace((unsigned char)linha[i]))
+            i++;
+        if (linha[i] != '\0')
+            break;
 
-        if (fgets(linha, sizeof(linha), stdin) == NULL)
-            return LEITURA_INVALIDA;
-
-        inicio = linha;
+        if (fgets(linha, TAMANHO_LINHA, stdin) == NULL)
+            return false;
         if (strchr(linha, '\n') == NULL && !feof(stdin))
-            return LEITURA_INVALIDA;
+            return false;
+        i = 0;
     }
 
     char *fim;
     errno = 0;
-    long valor = strtol(inicio, &fim, 10);
+    long valor = strtol(&linha[i], &fim, 10);
+    if (fim == &linha[i])
+        return false;
+    if (*fim != '\0' && !isspace((unsigned char)*fim))
+        return false;
 
-    if (fim == inicio || (*fim != '\0' && !isspace((unsigned char)*fim)))
-        return LEITURA_INVALIDA;
+    *posicao = fim - linha;
 
-    inicio = fim;
+    // Todos os campos do MedRoute rejeitam -1.
     if (errno == ERANGE || valor < INT_MIN || valor > INT_MAX)
-        return LEITURA_FORA_DA_FAIXA;
+        *numero = -1;
+    else
+        *numero = (int) valor;
 
-    *numero = (int)valor;
-    return LEITURA_OK;
+    return true;
 }
 
-int main(){
+int main() {
 
+    char linha[TAMANHO_LINHA] = "";
+    int posicao = 0;
     int num_vertices, num_arestas, direcionado, origem;
-
     printf("MedRoute - Dijkstra\n\n");
-
     printf("Quantidade de vertices: ");
-    if(ler_inteiro(&num_vertices) != LEITURA_OK || num_vertices <= 0) return 1;
-
+    if (!ler_inteiro(linha, &posicao, &num_vertices) || num_vertices <= 0)
+        return 1;
     printf("Quantidade de arestas: ");
-    if(ler_inteiro(&num_arestas) != LEITURA_OK || num_arestas < 0) return 1;
-
+    if (!ler_inteiro(linha, &posicao, &num_arestas) || num_arestas < 0)
+        return 1;
     printf("Grafo direcionado? (1 = Sim, 0 = Nao): ");
-    if(ler_inteiro(&direcionado) != LEITURA_OK || (direcionado != 0 && direcionado != 1)) return 1;
+    if (!ler_inteiro(linha, &posicao, &direcionado) || (direcionado != 0 && direcionado != 1))
+        return 1;
+    long long max_arestas = (long long) num_vertices * (num_vertices - 1);
 
-    Grafo* grafo1 = criar_grafo(num_vertices, direcionado);
-    if(grafo1 == NULL) return 1;
+    if (direcionado == 0)
+    max_arestas = max_arestas / 2;
+
+    if (num_arestas > max_arestas) {
+    printf("Quantidade de arestas invalida.\n");
+    return 1;
+}
+    Grafo *grafo1 = criar_grafo(num_vertices, direcionado);
+    if (grafo1 == NULL)
+        return 1;
 
     printf("\nInforme as arestas (origem, destino e peso):\n");
 
-    for (int i = 0; i < num_arestas; i++){
+    for (int i = 0; i < num_arestas; i++)
+    {
 
         int inicio, destino, peso;
+        printf("Aresta %d: ", i + 1);
 
-        printf("Aresta %d: ", i+1);
-
-        enum resultado_leitura leitura_inicio = ler_inteiro(&inicio);
-        enum resultado_leitura leitura_destino = ler_inteiro(&destino);
-        enum resultado_leitura leitura_peso = ler_inteiro(&peso);
-
-        if(leitura_inicio == LEITURA_INVALIDA ||
-           leitura_destino == LEITURA_INVALIDA || leitura_peso == LEITURA_INVALIDA){
+        if (!ler_inteiro(linha, &posicao, &inicio) ||
+            !ler_inteiro(linha, &posicao, &destino) ||
+            !ler_inteiro(linha, &posicao, &peso))
+        {
             liberar_grafo(grafo1);
             return 1;
         }
 
-        if(leitura_inicio == LEITURA_FORA_DA_FAIXA ||
-           leitura_destino == LEITURA_FORA_DA_FAIXA || leitura_peso == LEITURA_FORA_DA_FAIXA ||
-           !inserir_aresta(grafo1, inicio, destino, peso)){
+        if (!inserir_aresta(grafo1, inicio, destino, peso))
+        {
             printf("Aresta invalida ou duplicada.\n");
             i--;
         }
     }
 
     printf("\nVertice de origem: ");
-    if(ler_inteiro(&origem) != LEITURA_OK || origem < 0 || origem >= num_vertices){
+    if (!ler_inteiro(linha, &posicao, &origem) || origem < 0 || origem >= num_vertices)
+    {
         liberar_grafo(grafo1);
         return 1;
     }
@@ -98,7 +106,8 @@ int main(){
     int *veio_de = malloc(num_vertices * sizeof(int));
     int *caminho = malloc(num_vertices * sizeof(int));
 
-    if(distancias == NULL || veio_de == NULL || caminho == NULL){
+    if (distancias == NULL || veio_de == NULL || caminho == NULL)
+    {
         free(distancias);
         free(veio_de);
         free(caminho);
@@ -106,7 +115,8 @@ int main(){
         return 1;
     }
 
-    if(!dijkstra(grafo1, origem, distancias, veio_de)){
+    if (!dijkstra(grafo1, origem, distancias, veio_de))
+    {
         free(distancias);
         free(veio_de);
         free(caminho);
@@ -116,21 +126,22 @@ int main(){
 
     printf("\nResultados:\n");
 
-    for (int i = 0; i < num_vertices; i++){
-
+    for (int i = 0; i < num_vertices; i++)
+    {
         printf("\nDestino: %d\n", i);
 
-        if(distancias[i] == LLONG_MAX){
+        if (distancias[i] == LLONG_MAX)
+        {
             printf("Destino inacessivel.\n");
             continue;
         }
-
         printf("Distancia: %lld\n", distancias[i]);
 
         int atual = i;
         int tamanho = 0;
 
-        while(atual != -1){
+        while (atual != -1)
+        {
             caminho[tamanho] = atual;
             tamanho++;
             atual = veio_de[atual];
@@ -138,10 +149,10 @@ int main(){
 
         printf("Caminho: ");
 
-        for(int j = tamanho-1; j >= 0; j--){
+        for (int j = tamanho - 1; j >= 0; j--)
+        {
             printf("%d", caminho[j]);
-
-            if(j > 0){
+            if (j > 0) {
                 printf(" -> ");
             }
         }
