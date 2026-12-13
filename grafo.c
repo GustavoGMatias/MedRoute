@@ -107,43 +107,38 @@ bool dijkstra(Grafo* grafo, int origem, long long distancias[], int veio_de[]){
         distancias[i] = LLONG_MAX;
     }
     distancias[origem] = 0;
+    for (int j = 0; j < grafo->num_vertices; j++) {
 
-    for (int etapa = 0; etapa < grafo->num_vertices; etapa++){
-
-        int atual = -1;
-        long long menor_distancia = LLONG_MAX;
-
-        for (int i = 0; i < grafo->num_vertices; i++){
-
-            if (!visitados[i] && distancias[i] < menor_distancia){
-                menor_distancia = distancias[i];
-                atual = i;
-            }
+    int atual = -1;
+    long long caminho_mais_curto = LLONG_MAX;
+    
+    for (int i = 0; i < grafo->num_vertices; i++) {
+        if (!visitados[i] && distancias[i] < caminho_mais_curto) {
+            caminho_mais_curto = distancias[i];
+            atual = i;
         }
+    }
+    if (atual == -1)
+        break;
+    visitados[atual] = true;
 
-        if (atual == -1) break;
+    for (int i = 0; i < grafo->num_vertices; i++) {
+        int peso = grafo->matriz[atual][i];
+        if (!visitados[i] && peso != -1) {
 
-        visitados[atual] = true;
-
-        for (int vizinho = 0; vizinho < grafo->num_vertices; vizinho++){
-
-            int peso = grafo->matriz[atual][vizinho];
-
-            if (!visitados[vizinho] && peso != -1){
-
-                if (distancias[atual] > LLONG_MAX - peso)
-                    continue;
-
-                long long nova_distancia = distancias[atual] + peso;
-
-                if (nova_distancia < distancias[vizinho]){
-                    distancias[vizinho] = nova_distancia;
-                    veio_de[vizinho] = atual;
-                }
+            if (distancias[atual] > LLONG_MAX - peso)
+            continue;
+            long long nova_distancia = distancias[atual] + peso;
+            if (nova_distancia < distancias[i]) {
+                distancias[i] = nova_distancia;
+                veio_de[i] = atual;
             }
         }
     }
-    free(visitados);
-    return true;
+}
+free(visitados);
+return true; 
+ 
+
 }
  
