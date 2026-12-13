@@ -111,6 +111,8 @@ Destino inacessivel.
 
 ## Interface web
 
+Extra desenvolvido com auxílio de IA para visualizar os resultados. O trabalho avaliado é a implementação em C.
+
 Com Python 3.9 ou superior e GCC no `PATH`, inicie o servidor na raiz do projeto.
 
 ```sh
