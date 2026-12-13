@@ -201,9 +201,8 @@ ainda alocados ao encerrar. Essas repetições ficam fora do total de casos dist
 
 ## Assistência de inteligência artificial
 
-Utilizei inteligência artificial para estudar grafos e o algoritmo de Dijkstra.
-Também usei IA para elaborar e executar testes, redigir a documentação e desenvolver a interface web.
+Utilizei IA para elaborar e executar testes, redigir a documentação e desenvolver a interface web.
 
 ## Vídeo de apresentação
 
-Link pendente.
+https://www.youtube.com/watch?v=RKISbx_UYQA
