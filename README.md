@@ -201,7 +201,7 @@ ainda alocados ao encerrar. Essas repetições ficam fora do total de casos dist
 
 ## Assistência de inteligência artificial
 
-Utilizei IA para elaborar e executar testes, redigir a documentação e desenvolver a interface web.
+O TAD Grafo e a implementação do algoritmo de Dijkstra (grafo.h e grafo.c) foram desenvolvidos por mim em C. Utilizei IA apenas como apoio para gerar casos de teste automatizados, revisar a formatação deste README e estruturar a interface web de visualização.
 
 ## Vídeo de apresentação
 
